@@ -1,5 +1,4 @@
-// Request handling for the smoke server. This repository is a deliberately vulnerable
-// smoke target for appsec-review; see README.md.
+// Request parsing and command dispatch for connected clients.
 #include <climits>
 #include <cstdio>
 #include <cstdlib>

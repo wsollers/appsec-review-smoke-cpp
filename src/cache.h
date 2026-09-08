@@ -1,4 +1,4 @@
-// Per-connection session state for the smoke server.
+// Per-connection session state.
 #pragma once
 
 struct Session {

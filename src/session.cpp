@@ -1,4 +1,4 @@
-// Session cache for the smoke server. Deliberately vulnerable smoke target; see README.md.
+// Per-connection session lifecycle and scratch buffer management.
 #include <cstdlib>
 #include <cstring>
 

@@ -1,4 +1,4 @@
-// Small C helpers shared by the smoke server.
+// Low-level C framing helpers.
 #pragma once
 
 #include <stddef.h>

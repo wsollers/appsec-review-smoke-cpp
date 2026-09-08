@@ -1,4 +1,4 @@
-// Entry point of the smoke server: the parent process hands over a connected socket.
+// Entry point: initializes framing state and serves a connected socket handed over by supervisor.
 #include <cstdlib>
 #include <cstring>
 

@@ -1,4 +1,4 @@
-// Request handling for the smoke server.
+// Socket request entry point.
 #pragma once
 
 #include <cstddef>

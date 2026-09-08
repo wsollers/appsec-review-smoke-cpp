@@ -1,8 +1,6 @@
-# Security notes
+# Security Release Notes
 
-This repository is a deliberately vulnerable smoke target. It is never deployed, so there is no
-disclosure process. The entries below record the issues that were fixed in this history, so that
-the record of what changed and why is in one place.
+Historical security-relevant changes recorded across prior maintenance releases.
 
 ## 2026-03-02: path traversal in `read_asset` (CWE-22)
 

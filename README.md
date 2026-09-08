@@ -1,28 +1,20 @@
-# appsec-review-smoke-cpp
+# smoke-edge-daemon
 
-A deliberately vulnerable **smoke target** for [appsec-review](https://github.com/wsollers/appsec-review).
-It exists so that a review of a tiny, fully understood C and C++ program has one correct answer at
-every stage. **Do not deploy, run against untrusted input, or reuse any of this code.**
-
-The program is a toy request server: `smoke_server` reads one request line from a socket and
-dispatches it; `smoke_synthetic` is the code-graph fixture program.
+Compact C11/C++17 request framing, bundle staging, and metadata cache daemon (`smoke_server`).
+Reads line- and frame-oriented commands from an inherited socket descriptor and dispatches
+archive, codec, session, and cache operations.
 
 ## Build
 
-One CMake project, no network, no generated code:
+Requires CMake 3.20+ and a C11/C++17 toolchain (Clang or GCC) with POSIX threads:
 
 ```sh
-cmake -S . -B build && cmake --build build
+cmake -S . -B build && cmake --build build -j8
 ```
 
-The build is expected to succeed in the appsec-review `native` build image (gcc 13.3, CMake 3.28)
-as an unprivileged user with networking disabled.
-
-## History
-
-`tools/make-history.sh` rebuilds this repository's commit graph from `tools/history/steps/` with
-fixed authors and dates, so the history is reproducible and can be reviewed as code.
+Vendored static libraries (`zlib`, `bzip2`, `lz4`, `cJSON`) live under `third_party/` so builds
+succeed offline without external package fetches.
 
 ## License
 
-MIT; see `LICENSE`. Vendored third-party code under `third_party/` keeps its own licenses.
+MIT; see `LICENSE`. Third-party code under `third_party/` retains its upstream licenses.
