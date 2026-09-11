@@ -58,5 +58,6 @@ add_executable(smoke_server
   src/request.cpp
   src/session.cpp
   src/util.c
+  src/protocol.cpp
 )
 target_link_libraries(smoke_server PRIVATE smoke_zlib smoke_bz2 smoke_lz4 smoke_cjson)
