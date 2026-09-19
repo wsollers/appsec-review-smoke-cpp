@@ -4,6 +4,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra)
+find_package(Threads REQUIRED)
 
 add_library(smoke_zlib STATIC
   third_party/zlib/adler32.c
@@ -60,5 +61,6 @@ add_executable(smoke_server
   src/util.c
   src/protocol.cpp
   src/codec.cpp
+  src/store.cpp
 )
-target_link_libraries(smoke_server PRIVATE smoke_zlib smoke_bz2 smoke_lz4 smoke_cjson)
+target_link_libraries(smoke_server PRIVATE smoke_zlib smoke_bz2 smoke_lz4 smoke_cjson Threads::Threads)
