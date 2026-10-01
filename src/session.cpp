@@ -16,6 +16,7 @@ Session *session_open(const char *name) {
   memcpy(session->name, name, n);
   session->name[n] = '\0';
   session->hits = 0;
+  session->audit_tag[0] = '\0';
   session->scratch = (char *)malloc(64);
   if (session->scratch != nullptr) {
     session->scratch[0] = '\0';
@@ -43,6 +44,38 @@ bool session_touch(Session *session, const char *arg) {
     memcpy(session->scratch, arg, n);
     session->scratch[n] = '\0';
   }
+  return true;
+}
+
+bool session_set_tag(Session *session, const char *tag) {
+  if (session == nullptr || tag == nullptr) {
+    return false;
+  }
+  size_t n = 0;
+  while (tag[n] != '\0' && n + 1 < sizeof(session->audit_tag)) {
+    unsigned char c = (unsigned char)tag[n];
+    if (c < 0x20u || c > 0x7eu) {
+      return false;
+    }
+    session->audit_tag[n] = (char)c;
+    ++n;
+  }
+  session->audit_tag[n] = '\0';
+  return n > 0;
+}
+
+bool session_rekey(Session *session, const char *seed, size_t seed_len) {
+  if (session == nullptr || seed == nullptr || seed_len == 0 || seed_len >= 64) {
+    return false;
+  }
+  char *next = (char *)malloc(64);
+  if (next == nullptr) {
+    return false;
+  }
+  free(session->scratch);
+  session->scratch = next;
+  memcpy(session->scratch, seed, seed_len);
+  session->scratch[seed_len] = '\0';
   return true;
 }
 
