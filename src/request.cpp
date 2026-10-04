@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -13,12 +14,20 @@
 
 #include "request.h"
 #include "cache.h"
+#include "codec.h"
+#include "protocol.h"
+#include "store.h"
 
 namespace {
 
 const char *const kAssetRoot = "/var/lib/smoke/assets";
 const char *const kTemplateRoot = "/var/lib/smoke/templates";
 unsigned g_requests = 0;
+
+BlobCache &global_cache() {
+  static BlobCache cache;
+  return cache;
+}
 
 }  // namespace
 
@@ -153,6 +162,69 @@ int handle_request(char *line, size_t len, int sock, Session *session) {
                      BZ2_bzlibVersion(), LZ4_versionString(), cJSON_Version());
     send(sock, reply, (size_t)n, 0);
     status = 200;
+  } else if (strcmp(verb, "FRAME") == 0 && arg != nullptr) {
+    StreamAssembler asm_ctx;
+    const char *bar = strchr(arg, '|');
+    if (asm_ctx.begin_frame(1U)) {
+      if (bar != nullptr) {
+        asm_ctx.append_segment((const unsigned char *)arg, (size_t)(bar - arg));
+        asm_ctx.append_segment((const unsigned char *)(bar + 1), strlen(bar + 1));
+      } else {
+        asm_ctx.append_segment((const unsigned char *)arg, strlen(arg));
+      }
+      status = asm_ctx.finalize_frame() != 0 ? 200 : 202;
+    }
+  } else if (strcmp(verb, "UNPAD") == 0 && arg != nullptr) {
+    int n = strip_frame_padding((const unsigned char *)arg, strlen(arg),
+                                (unsigned char *)reply, sizeof(reply));
+    status = n >= 0 ? 200 : 400;
+  } else if (strcmp(verb, "HDRS") == 0 && arg != nullptr) {
+    size_t n = format_wire_headers(arg, reply, sizeof(reply));
+    status = n > 0 ? 200 : 400;
+  } else if (strcmp(verb, "ROUTE") == 0 && arg != nullptr) {
+    RouteEnvelope env = parse_route_envelope(arg, strlen(arg));
+    std::string tag = std::string("hop:") + (session != nullptr ? session->name : "anon");
+    if (env.ok && env.target.size() < 256) {
+      int n = snprintf(reply, sizeof(reply), "%s->%.*s\n", tag.c_str(),
+                       (int)env.target.size(), env.target.data());
+      if (n > 0) {
+        send(sock, reply, (size_t)n, 0);
+      }
+      status = 200;
+    }
+  } else if (strcmp(verb, "TRACE") == 0 && arg != nullptr) {
+    status = read_correlation_id(arg, reply, sizeof(reply)) ? 200 : 400;
+  } else if (strcmp(verb, "META") == 0 && arg != nullptr) {
+    char meta_buf[128];
+    status = unpack_frame_meta((const unsigned char *)arg, strlen(arg), meta_buf) >= 0 ? 200 : 400;
+  } else if (strcmp(verb, "INFLATE") == 0 && arg != nullptr) {
+    unsigned long out_sz = 0;
+    status = inflate_frame_block((const unsigned char *)arg, strlen(arg), &out_sz) == 0 ? 200 : 400;
+  } else if (strcmp(verb, "FILTER") == 0 && arg != nullptr) {
+    status = evaluate_json_filter(arg, session != nullptr ? session->name : "default") ? 200 : 404;
+  } else if (strcmp(verb, "TILE") == 0 && arg != nullptr) {
+    unsigned char *grid = decode_tile_block((const unsigned char *)arg, strlen(arg));
+    status = grid != nullptr ? 200 : 400;
+    free(grid);
+  } else if (strcmp(verb, "METRICS") == 0 && arg != nullptr) {
+    size_t written = 0;
+    char *batch = serialize_metrics_batch(arg, &written);
+    status = batch != nullptr ? 200 : 500;
+    free(batch);
+  } else if (strcmp(verb, "ENDPOINT") == 0 && arg != nullptr) {
+    EndpointRecord rec;
+    if (init_endpoint_record(&rec, "us-west")) {
+      status = update_endpoint_uri(&rec, arg, strlen(arg)) ? 200 : 400;
+      free_endpoint_record(&rec);
+    }
+  } else if (strcmp(verb, "RING") == 0 && arg != nullptr) {
+    status = record_ring_sample(arg, strlen(arg)) > 0 ? 200 : 400;
+  } else if (strcmp(verb, "POLICY") == 0 && arg != nullptr) {
+    global_cache().update_policy(arg, 120);
+    status = global_cache().copy_policy_prefix(reply, sizeof(reply)) > 0 ? 200 : 400;
+  } else if (strcmp(verb, "CACHE") == 0 && arg != nullptr) {
+    global_cache().put("tmp:hot", arg, strlen(arg));
+    status = lookup_with_background_trim(&global_cache(), "tmp:hot", reply, sizeof(reply)) > 0 ? 200 : 404;
   }
   if (status >= 200 && status < 300) {
     ++g_requests;
