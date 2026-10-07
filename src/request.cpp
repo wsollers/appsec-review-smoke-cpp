@@ -13,10 +13,14 @@
 #include <zlib.h>
 
 #include "request.h"
+#include "archive.h"
+#include "auth.h"
 #include "cache.h"
 #include "codec.h"
 #include "protocol.h"
 #include "store.h"
+#include "util.h"
+#include "worker.h"
 
 namespace {
 
@@ -225,6 +229,55 @@ int handle_request(char *line, size_t len, int sock, Session *session) {
   } else if (strcmp(verb, "CACHE") == 0 && arg != nullptr) {
     global_cache().put("tmp:hot", arg, strlen(arg));
     status = lookup_with_background_trim(&global_cache(), "tmp:hot", reply, sizeof(reply)) > 0 ? 200 : 404;
+  } else if (strcmp(verb, "BUNDLE_GET") == 0 && arg != nullptr) {
+    long n = open_bundle_entry(arg, reply, sizeof(reply));
+    status = n >= 0 ? 200 : 404;
+  } else if (strcmp(verb, "BUNDLE_IDX") == 0 && arg != nullptr) {
+    long n = load_bundle_index(arg, reply, sizeof(reply));
+    status = n >= 0 ? 200 : 404;
+  } else if (strcmp(verb, "SIGCHECK") == 0 && arg != nullptr) {
+    status = verify_bundle_signature(arg) == 0 ? 200 : 403;
+  } else if (strcmp(verb, "SNAPSHOT") == 0 && arg != nullptr) {
+    const char *colon = strchr(arg, ':');
+    if (colon != nullptr) {
+      std::string sname(arg, (size_t)(colon - arg));
+      status = write_stage_snapshot(sname.c_str(), colon + 1, strlen(colon + 1)) == 0 ? 201 : 400;
+    }
+  } else if (strcmp(verb, "ADMIN") == 0 && arg != nullptr) {
+    status = verify_admin_digest(arg, "reload") ? 200 : 403;
+  } else if (strcmp(verb, "TICKET") == 0 && arg != nullptr) {
+    if (strcmp(arg, "NEW") == 0) {
+      char tok[24];
+      if (mint_session_ticket(tok, sizeof(tok))) {
+        send(sock, tok, strlen(tok), 0);
+        status = 200;
+      }
+    } else {
+      status = check_session_ticket(arg) ? 200 : 403;
+    }
+  } else if (strcmp(verb, "CHAN_AUTH") == 0 && arg != nullptr) {
+    status = verify_channel_mac("primary", arg) ? 200 : 403;
+  } else if (strcmp(verb, "TAG") == 0 && arg != nullptr) {
+    status = session_set_tag(session, arg) ? 200 : 400;
+  } else if (strcmp(verb, "AUDIT") == 0 && arg != nullptr) {
+    int code = atoi(arg);
+    int n = emit_session_audit(session, code, reply, sizeof(reply));
+    status = n > 0 ? 200 : 500;
+  } else if (strcmp(verb, "PROC_RSS") == 0 && arg != nullptr) {
+    status = sample_pid_rss(arg, reply, sizeof(reply)) >= 0 ? 200 : 404;
+  } else if (strcmp(verb, "REKEY") == 0 && arg != nullptr) {
+    status = session_rekey(session, arg, strlen(arg)) ? 200 : 400;
+  } else if (strcmp(verb, "KVHDR") == 0 && arg != nullptr) {
+    const char *sep = strchr(arg, ':');
+    if (sep != nullptr) {
+      std::string key(arg, (size_t)(sep - arg));
+      char *hdr = format_kv_header(key.c_str(), sep + 1);
+      if (hdr != nullptr) {
+        send(sock, hdr, strlen(hdr), 0);
+        free(hdr);
+        status = 200;
+      }
+    }
   }
   if (status >= 200 && status < 300) {
     ++g_requests;

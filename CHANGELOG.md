@@ -3,17 +3,32 @@
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0] - 2026-10-14
 
 ### Added
 
-- Smoke server with PING, TOOL and ASSET verbs.
+- Binary stream assembler, padding trimmer, and wire header formatter (`src/protocol.cpp`).
+- Route envelope, correlation ID, metadata, tile, filter, and zlib frame codecs (`src/codec.cpp`).
+- Concurrent blob cache, policy snapshotter, endpoint table, and metrics batcher (`src/store.cpp`).
+- Bundle archive reader, index loader, signature checker, and stage snapshot writer (`src/archive.cpp`).
+- Admin digest check, session ticket issuer, and channel MAC verifier (`src/auth.cpp`).
+- Session rekeying, audit formatter, and RSS telemetry helper (`src/worker.cpp`).
+
+### Changed
+
+- Linked POSIX threads (`Threads::Threads`) into `smoke_server`.
+- Removed legacy bootstrap history scripts from the source tree.
+
+## [1.0.0] - 2026-09-03
+
+### Added
+
+- Request server with PING, TOOL and ASSET verbs.
 - Vendored zlib, bzip2, lz4 and cJSON as static libraries.
 
 ### Changed
 
 - Builds with `-Wall -Wextra`.
-- `tools/make-history.sh` reproduces the commit graph.
 
 ### Security
 
