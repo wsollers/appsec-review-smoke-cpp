@@ -85,10 +85,17 @@ size_t format_wire_headers(const char *raw_list, char *out, size_t out_cap) {
   out[0] = '\0';
   size_t off = 0;
   const char *p = raw_list;
-  while (*p != '\0') {
+  while (*p != '\0' && off < out_cap) {
     const char *sep = strchr(p, '|');
     size_t tok_len = sep != nullptr ? (size_t)(sep - p) : strlen(p);
-    off += (size_t)snprintf(out + off, out_cap - off, "X-Hop: %.*s\r\n", (int)tok_len, p);
+    size_t rem = out_cap - off;
+    int written = snprintf(out + off, rem, "X-Hop: %.*s\r\n", (int)tok_len, p);
+    if (written < 0 || (size_t)written >= rem) {
+      out[out_cap - 1] = '\0';
+      off = out_cap - 1;
+      break;
+    }
+    off += (size_t)written;
     if (sep == nullptr) {
       break;
     }

@@ -8,6 +8,8 @@
 #include <cJSON.h>
 #include <zlib.h>
 
+#include "util.h"
+
 namespace {
 
 struct JsonDocGuard {
@@ -149,7 +151,10 @@ unsigned char *decode_tile_block(const unsigned char *data, size_t data_len) {
   unsigned cols = ((unsigned)data[0] << 8) | (unsigned)data[1];
   unsigned rows = ((unsigned)data[2] << 8) | (unsigned)data[3];
   unsigned stride = ((unsigned)data[4] << 8) | (unsigned)data[5];
-  uint32_t total = cols * rows * stride;
+  size_t total = 0;
+  if (checked_tile_bytes(cols, rows, stride, &total) != 0 || total != data_len - 6) {
+    return nullptr;
+  }
   unsigned char *grid = (unsigned char *)malloc(total);
   if (grid == nullptr) {
     return nullptr;
