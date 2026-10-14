@@ -44,6 +44,24 @@ void compute_keyed_hex(const unsigned char *key, size_t key_len,
   out_hex[64] = '\0';
 }
 
+bool decode_hex_32(const char *hex, unsigned char out[32]) {
+  for (size_t i = 0; i < 32; ++i) {
+    char hi_c = hex[i * 2];
+    char lo_c = hex[i * 2 + 1];
+    int hi = (hi_c >= '0' && hi_c <= '9') ? (hi_c - '0')
+             : (hi_c >= 'a' && hi_c <= 'f') ? (10 + hi_c - 'a')
+             : (hi_c >= 'A' && hi_c <= 'F') ? (10 + hi_c - 'A') : -1;
+    int lo = (lo_c >= '0' && lo_c <= '9') ? (lo_c - '0')
+             : (lo_c >= 'a' && lo_c <= 'f') ? (10 + lo_c - 'a')
+             : (lo_c >= 'A' && lo_c <= 'F') ? (10 + lo_c - 'A') : -1;
+    if (hi < 0 || lo < 0) {
+      return false;
+    }
+    out[i] = (unsigned char)((hi << 4) | lo);
+  }
+  return true;
+}
+
 }  // namespace
 
 bool verify_admin_digest(const char *supplied_hex, const char *action) {
@@ -98,8 +116,11 @@ bool verify_channel_mac(const char *channel_id, const char *supplied_hex) {
   if (channel_id == nullptr || supplied_hex == nullptr) {
     return false;
   }
-  size_t supplied_len = strlen(supplied_hex);
-  if (supplied_len == 0 || supplied_len > 64) {
+  if (strlen(supplied_hex) != 64) {
+    return false;
+  }
+  unsigned char supplied_raw[32];
+  if (!decode_hex_32(supplied_hex, supplied_raw)) {
     return false;
   }
   unsigned char key[64];
@@ -109,5 +130,13 @@ bool verify_channel_mac(const char *channel_id, const char *supplied_hex) {
   }
   char expected_hex[65];
   compute_keyed_hex(key, key_len, channel_id, expected_hex);
-  return strncmp(supplied_hex, expected_hex, supplied_len) == 0;
+  unsigned char expected_raw[32];
+  if (!decode_hex_32(expected_hex, expected_raw)) {
+    return false;
+  }
+  unsigned char diff = 0;
+  for (size_t i = 0; i < 32; ++i) {
+    diff |= (unsigned char)(supplied_raw[i] ^ expected_raw[i]);
+  }
+  return diff == 0;
 }

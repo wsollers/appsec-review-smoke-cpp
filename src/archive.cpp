@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "codec.h"
+#include "util.h"
 
 namespace {
 
@@ -102,18 +103,31 @@ long open_bundle_entry(const char *rel_entry, char *out, size_t out_cap) {
 }
 
 long load_bundle_index(const char *bundle_id, char *out, size_t out_cap) {
-  if (bundle_id == nullptr || out == nullptr || out_cap == 0) {
+  if (!valid_flat_name(bundle_id) || out == nullptr || out_cap == 0) {
     return -1;
   }
-  char path[512];
-  snprintf(path, sizeof(path), "%s/%s.idx", kBundleRoot, bundle_id);
-  FILE *fp = fopen(path, "rb");
-  if (fp == nullptr) {
+  char rel_name[64];
+  int fn = snprintf(rel_name, sizeof(rel_name), "%s.idx", bundle_id);
+  if (fn <= 0 || (size_t)fn >= sizeof(rel_name)) {
     return -1;
   }
-  size_t n = fread(out, 1, out_cap, fp);
-  fclose(fp);
-  return (long)n;
+  int dir_fd = open(kBundleRoot, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if (dir_fd < 0) {
+    return -1;
+  }
+  int fd = openat(dir_fd, rel_name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+  close(dir_fd);
+  if (fd < 0) {
+    return -1;
+  }
+  struct stat st;
+  if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+    close(fd);
+    return -1;
+  }
+  ssize_t n = read(fd, out, out_cap);
+  close(fd);
+  return n >= 0 ? (long)n : -1;
 }
 
 int verify_bundle_signature(const char *key_selector) {
