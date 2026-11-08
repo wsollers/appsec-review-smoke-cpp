@@ -314,10 +314,11 @@ def listing(path, owner):
 def lookup(path, owner, photo, content=False):
     with database(path) as db:
         if content:
-            row = db.execute("SELECT original FROM photos WHERE id=?", (photo,)).fetchone()
-            return row["original"] if row else None
-        row = db.execute("SELECT id,owner,lat,lon FROM photos WHERE id=?",
-                         (photo,)).fetchone()
+            row = db.execute("""SELECT jpeg FROM downloads JOIN photos ON photo=id
+                                WHERE owner=? AND id=?""", (owner, photo)).fetchone()
+            return row["jpeg"] if row else None
+        row = db.execute("SELECT id,owner,lat,lon FROM photos WHERE owner=? AND id=?",
+                         (owner, photo)).fetchone()
         return metadata(row) if row else None
 
 
