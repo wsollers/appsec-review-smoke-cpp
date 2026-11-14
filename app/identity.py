@@ -158,9 +158,14 @@ def authorize():
     if (
         form.get("client_id") != CLIENT
         or form.get("response_type") != "code"
+        or form.get("code_challenge_method") != "S256"
         or not valid_redirect_uri(redirect_uri)
         or scope not in SCOPES
     ):
+        abort(400)
+    if not all(re.fullmatch(r"[a-zA-Z0-9_-]{20,128}", form.get(k, "")) for k in ("nonce", "state")):
+        abort(400)
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", form.get("code_challenge", "")):
         abort(400)
     remember = str(form.get("remember", "")).lower() in {"1", "on", "true"}
     if request.method == "GET":
@@ -201,13 +206,13 @@ def authorize():
     code = secrets.token_urlsafe(32)
     codes[code] = {
         "sub": sub,
-        "nonce": form.get("nonce", ""),
-        "challenge": form.get("code_challenge", ""),
+        "nonce": form["nonce"],
+        "challenge": form["code_challenge"],
         "scope": scope,
         "remember": remember,
         "exp": time.time() + 60,
     }
-    return redirect(f"{redirect_uri}?code={code}&state={form.get('state', '')}", code=303)
+    return redirect(redirect_uri + "?" + urlencode({"code": code, "state": form["state"]}), code=303)
 
 
 @app.post("/oidc/token")
