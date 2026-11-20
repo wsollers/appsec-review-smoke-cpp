@@ -331,7 +331,7 @@ void register_economy_routes(httplib::Server& server, SubjectResolver require_su
             throw Problem(400, "invalid gift recipient");
         }
         const int64_t amount = read_int64(body["amount"], "invalid gift amount");
-        if (amount == 0 || amount > 100000) {
+        if (amount < 1 || amount > 100000) {
             throw Problem(400, "gift amount out of range");
         }
 
