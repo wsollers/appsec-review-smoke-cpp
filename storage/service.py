@@ -1,4 +1,3 @@
-import base64
 import os
 import sqlite3
 
@@ -210,19 +209,12 @@ def saves_collection():
 @app.route("/saves/<slot>", methods=["GET", "POST"])
 def saves_member(slot):
     owner = _authenticated_subject()
-    slot_dir = os.path.join(os.path.dirname(DB), "saves", owner)
-    os.makedirs(slot_dir, exist_ok=True)
-    slot_file = os.path.join(slot_dir, f"{slot}.sav")
     if request.method == "POST":
-        body = _json_body()
-        raw = base64.b64decode(body.get("blob_b64", ""))
-        with open(slot_file, "wb") as fh:
-            fh.write(raw)
-        return jsonify({"slot": slot, "owner": owner, "size_bytes": len(raw)}), 201
-    if not os.path.exists(slot_file):
+        return jsonify(catalog.put_save_slot(DB, owner, slot, _json_body())), 201
+    blob = catalog.get_save_slot_blob(DB, owner, slot)
+    if blob is None:
         return jsonify({"error": "save slot not found"}), 404
-    with open(slot_file, "rb") as fh:
-        return Response(fh.read(), mimetype="application/octet-stream")
+    return Response(blob, mimetype="application/octet-stream")
 
 
 @app.route("/crashes", methods=["GET", "POST"])
