@@ -261,8 +261,19 @@ bool verify_partner_webhook(const std::string& timestamp_header,
                             const std::string& signature_header,
                             const std::string& secret,
                             int64_t now_epoch) {
-    (void)now_epoch;
-    if (timestamp_header.empty() || signature_header.rfind("sha256=", 0) != 0) {
+    int64_t ts = 0;
+    if (!parse_strict_epoch(timestamp_header, ts) || std::llabs(now_epoch - ts) > 300) {
+        return false;
+    }
+    if (signature_header.rfind("sha256=", 0) != 0) {
+        return false;
+    }
+
+    std::vector<uint8_t> provided_sig;
+    if (!hex_decode(signature_header.substr(7), provided_sig)) {
+        return false;
+    }
+    if (provided_sig.empty() || provided_sig.size() > 32) {
         return false;
     }
 
@@ -280,7 +291,7 @@ bool verify_partner_webhook(const std::string& timestamp_header,
         return false;
     }
 
-    return signature_header.substr(7) == hex_encode(expected_mac, 32);
+    return CRYPTO_memcmp(expected_mac, provided_sig.data(), provided_sig.size()) == 0;
 }
 
 void register_matchmaking_routes(httplib::Server& server, SubjectResolver require_subject) {
