@@ -50,7 +50,7 @@ A **projection** deliberately omits branches, effects or fields.
 
 | Whole value model | Checked behavior and assumptions |
 | --- | --- |
-| `record_ring_sample`, `write_ring_entry` | [Sampler](LEAN/Metrics.lean): `absent`, `selected`, `sampleLength` and `latest` cover the null case, pre-increment, selected slot, retained byte prefix, terminator and unchanged other slots. `progress` and `cycle` prove the 32-bit counter law and return to the same index exactly at multiples of 16, including wrap. Sequential calls; input list has the declared length. Observe the written region, not spare bytes. |
+| `record_ring_sample`, `write_ring_entry` | [Sampler](LEAN/Metrics.lean): `absent`, `selected`, `sampleLength` and `latest` cover the null case, pre-increment, selected slot, retained byte prefix, terminator and unchanged other slots. `progress`, `cycle` and `fromStartup` prove the 32-bit counter law and return to the same index exactly at multiples of 16, including wrap. Sequential calls; input list has the declared length. Observe the written region, not spare bytes. |
 | `BlobCache::put`, `find_slice`, `evict_prefix` | G plus [traceLookup](LEAN/Flows.lean): arbitrary interleavings of sequential writes and prefix removals agree with an independent one-key observer. Lookup observes a byte list; addresses, locks and view lifetimes are outside the interface. |
 | `read_be32` (both implementations), `read_le32`, `write_be32` | F plus [recoverBytes and uniqueBytes](LEAN/Flows.lean): both inverse directions and injectivity on complete four-byte values. |
 | `url_encode`, `with_query` in game services, matchmaking and save/crash | E plus [Presentation](LEAN/Presentation.lean): `uppercaseDigits`, `encodedWidth` and `queryText` check digit ranges, length and composition with the separator loop. Assume ASCII C locale, ordered input bytes and successful stream operations. These are formatting statements, not decoding or transport claims. |
@@ -60,9 +60,11 @@ A **projection** deliberately omits branches, effects or fields.
 
 | Projection | What is established and what remains outside the model |
 | --- | --- |
+| `BlobCache` policy initialization, `update_policy`, `copy_policy_prefix`, `init_endpoint_record` | [Flows](LEAN/Flows.lean): `readPublished`, `policyStable` and `regionStable` give the retained label, length, TTL and repeated-copy laws for successful metadata operations. Input labels are pre-NUL byte sequences. No claim about publication timing, native storage, URI handling, allocation or failure returns. |
 | `serialize_metrics_batch` | [Metrics](LEAN/Metrics.lean): `lossless` and `boundaries` show that scanning semicolons preserves input order, excludes delimiters from spans and omits an empty unterminated tail. `ordered`, `byteCount` and `batch` relate the loop to concatenated `metric.` lines, eight bytes of overhead per span and exact reported length. Input is the byte prefix before NUL. Only successful allocation and untruncated formatting are claimed; no pointer, buffer or failure semantics. Empty input denotes zero **written bytes**, not a claim about returned memory. |
 | `collection`, `photo`, `coordinates`, API upload and capture | [Flows](LEAN/Flows.lean): `accounting`, `archiveProjection` and `firstSaved` link completed member sizes and chunks to ordered original/download/GPS observations, then separately link a captured JPEG to the first returned photo and ordered photo/rig writes. The latter assumes GPS preservation only for that actual reply, not a common ID for all inputs. Native processing, storage and error paths remain external. |
 | Game tick and camera update handlers | [Gameplay](LEAN/Gameplay.lean): `scoreHistory`, `snapshotOrder`, `tickReport` and `adjustmentStable` cover representable score sums, position/velocity snapshots in container iteration order and field-wise camera fallback. [Flows](LEAN/Flows.lean): `history` and `reported` cover arbitrary **resolved** camera patches and the optional storage outcome. They do not combine unresolved partial objects as complete vectors. Player selection, clock acquisition, session management, network delivery and persistence are not modeled. |
+| Initial camera and player state | `Gameplay.initialMove` uses decimal tenths for the default literals; `playHistory` and `fromStartup` link repeated updates for one selected player to the 64-bit tick count and accumulated score. No model of scheduling or cross-player selection. |
 | `now_epoch_ms`, `main`, `sample_pid_rss` | `Studio.clockInterval` assumes nonnegative nanoseconds, not a particular platform clock. `Smoke.selectedSocket` assumes an already converted optional descriptor and a supplied `serve_once` result. `Smoke.returnedCount` covers the last read-count/status expression only, with representable count. No OS calls, subprocesses, startup or service behavior. |
 | `handle`, `register_game_routes`, `forward_get`, reply helpers and listing handlers | `apiSuffix`, `pairedPaths`, `nestedPaths`, `listingReply` relate a known prefix, selected resource paths, query assembly and successful reply formatting. Handler selection, JSON serialization, exceptional replies and external clients are not interpreted. |
 
@@ -98,7 +100,7 @@ or data reflected in a model, not additional independent proofs.
 | `app/src/save_crash_test.cpp` | Excluded | Test program. |
 | `gameserver/src/udp_protocol.hpp` | Partial | F: 47-59 unsigned four-byte arithmetic only; no packet or ticket operations. |
 | `gameserver/src/udp_protocol_test.cpp` | Excluded | Test program. |
-| `gameserver/src/udp_server.cpp` | Partial | C plus 98-163 scalar/vector and time conversions, 165-181 display, 495-520 tick, 529-567 camera updates and results. No sockets, sessions or diagnostics. |
+| `gameserver/src/udp_server.cpp` | Partial | C plus 98-163 scalar/vector and time conversions, 165-181 display, 301-306 and 318-320 defaults, 493-520 and 651 tick, 529-567 camera updates and results. No sockets, sessions or diagnostics. |
 | `src/archive.cpp` | Excluded | Archive and filesystem operations. |
 | `src/archive.h` | Excluded | Archive interfaces. |
 | `src/auth.cpp` | Excluded | Authentication. |
@@ -112,8 +114,8 @@ or data reflected in a model, not additional independent proofs.
 | `src/request.cpp` | Excluded | Request processing and external operations. |
 | `src/request.h` | Unsupported | `serve_once` result supplied to H; no service semantics. |
 | `src/session.cpp` | Excluded | Session lifecycle. |
-| `src/store.cpp` | Partial | G plus 13-25 slot writes, 38-64 sequential cache, 147-169 metric formatting and 171-179 sampling. No raw views, concurrency, policies or endpoints. |
-| `src/store.h` | Partial | G: 26-37, 44 abstract map; 52-53 batch and sampler interfaces. |
+| `src/store.cpp` | Partial | G plus 13-25 slot writes, 32-35 defaults, 38-64 cache, 89-97, 108-110, 119-120 metadata, 147-169 metrics and 171-179 sampling. No raw views or concurrency. |
+| `src/store.h` | Partial | G: 15, 20-24 metadata, 26-40, 44 abstract map and policy; 52-53 batch and sampler interfaces. |
 | `src/synthetic.cpp` | Excluded | Synthetic analysis fixture. |
 | `src/util.h` | Excluded | C helper interface. |
 | `src/worker.cpp` | Partial | 37, 40 post-read status/count expression only; no audit or OS data collection. |

@@ -81,6 +81,14 @@ theorem adjustmentStable (v : View α) (fov : Scalar α) (pos rot : VectorField 
   by_cases h : asText "" preset = "" <;> cases k : number fov <;>
     simp [adjust, update, h, k, vectorStable]
 
+-- The default literals are represented in tenths, not as IEEE bit patterns.
+def initialView : View Int := ⟨600, (0, 17, -35), (0, 0, 0), "standard"⟩
+
+theorem initialMove (y : Int) :
+    adjust initialView .missing (.object .missing (.decimal y 0 "") .missing)
+      .missing .missing = ⟨600, (0, y, -35), (0, 0, 0), "standard"⟩ := by
+  rfl
+
 structure Player (α : Type) where
   pos : Vec3 α
   vel : Vec3 α
@@ -100,6 +108,37 @@ theorem scoreHistory (p : Player α) (ts : List (Tick α)) :
   induction ts generalizing p with
   | nil => simp
   | cons t ts ih => simp [ih, step, Int.add_assoc]
+
+-- Lines 318-320,493,514,651. A trace is for one already selected player.
+abbrev ServerTick := Fin 18446744073709551616
+
+def play (n : ServerTick) (p : Player α) : List (Tick α) → ServerTick × Player α
+  | [] => (n, p)
+  | t :: ts => play ⟨(n.val + 1) % 18446744073709551616, Nat.mod_lt _ (by decide)⟩
+      (step p t) ts
+
+theorem playHistory (n : ServerTick) (p : Player α) (ts : List (Tick α)) :
+    (play n p ts).1.val = (n.val + ts.length) % 18446744073709551616 ∧
+    (play n p ts).2 = ts.foldl step p := by
+  induction ts generalizing n p with
+  | nil => simp [play, Nat.mod_eq_of_lt n.isLt]
+  | cons t ts ih =>
+    rw [play]
+    apply And.intro
+    · rw [(ih _ _).1]
+      simp only [List.length_cons, Nat.mod_add_mod]
+      congr 1
+      omega
+    · exact (ih _ _).2
+
+theorem fromStartup (zero : α) (ts : List (Tick α)) :
+    let origin := (zero, zero, zero)
+    let result := play 0 ⟨origin, origin, 0⟩ ts
+    result.1.val = ts.length % 18446744073709551616 ∧
+      result.2.score = (ts.map (fun t => asInt 0 t.delta)).sum := by
+  dsimp only
+  rw [(playHistory _ _ _).1, (playHistory _ _ _).2, scoreHistory]
+  simp
 
 def fields (p : Player α) := (p.pos, p.vel, p.score)
 

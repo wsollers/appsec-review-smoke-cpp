@@ -79,3 +79,10 @@ import Gameplay
 #print axioms Gameplay.scoreHistory
 #print axioms Gameplay.snapshotOrder
 #print axioms Gameplay.tickReport
+#print axioms Sampler.fromStartup
+#print axioms Cache.readPublished
+#print axioms Cache.policyStable
+#print axioms Cache.regionStable
+#print axioms Gameplay.initialMove
+#print axioms Gameplay.playHistory
+#print axioms Gameplay.fromStartup

@@ -115,6 +115,52 @@ end Words
 
 namespace Cache
 
+-- src/store.cpp:32-35,89-97,108-110,119-120. Observe metadata values
+-- after successful publication; label bytes stop at the first NUL.
+structure Policy where
+  label : Bytes
+  ttl : UInt32
+
+def initialPolicy : Policy := ⟨"default:".toUTF8.data.toList, 60⟩
+
+def published (label : Bytes) (ttl : UInt32) : Policy :=
+  ⟨label.take (if label.length ≥ 48 then 47 else label.length), ttl⟩
+
+def copied (p : Policy) := (p.label ++ [0], p.label.length)
+
+def region (name : Bytes) := name.take (min name.length 63)
+
+theorem readPublished (label : Bytes) (ttl : UInt32) :
+    let p := published label ttl
+    copied p = (label.take 47 ++ [0], min label.length 47) ∧ p.ttl = ttl := by
+  have cut : (published label ttl).label = label.take 47 := by
+    unfold published
+    split
+    · rfl
+    · change label.take label.length = label.take 47
+      rw [List.take_length, List.take_of_length_le (by omega : label.length ≤ 47)]
+  refine ⟨?_, rfl⟩
+  change ((published label ttl).label ++ [0], (published label ttl).label.length) = _
+  rw [cut, List.length_take, Nat.min_comm]
+
+theorem policyStable (label : Bytes) (ttl replacement : UInt32) :
+    copied (published (published label ttl).label replacement) = copied (published label ttl) := by
+  rw [(readPublished _ _).1]
+  have bound : (published label ttl).label.length ≤ 47 := by
+    simp only [published, List.length_take]
+    split <;> omega
+  rw [List.take_of_length_le bound, Nat.min_eq_left bound]
+  rfl
+
+theorem regionStable (name : Bytes) :
+    region (region name) = region name ∧ (region name).length = min name.length 63 := by
+  have size : (region name).length = min name.length 63 := by
+    rw [region, List.length_take]
+    omega
+  refine ⟨?_, size⟩
+  apply List.take_of_length_le
+  omega
+
 inductive Change where
   | put (key : String) (value : Bytes)
   | remove (p : String)

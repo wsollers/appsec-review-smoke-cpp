@@ -104,6 +104,8 @@ structure State where
   counter : SeqNo
   slots : Index → Entry
 
+def initial : State := ⟨0, fun _ => ⟨0, [0]⟩⟩
+
 def advance (n : SeqNo) (k : Nat) : SeqNo :=
   ⟨(n.val + k) % 4294967296, Nat.mod_lt _ (by decide)⟩
 
@@ -166,5 +168,13 @@ theorem latest (s : State) (xs : List (List UInt8)) (last : List UInt8) :
   induction xs generalizing s with
   | nil => exact (selected s last).2.2.1
   | cons x xs ih => exact ih (record s (some x)).1
+
+theorem fromStartup (xs : List (List UInt8)) :
+    (run initial xs).counter.val = xs.length % 4294967296 ∧
+    (index (run initial xs).counter).val = xs.length % 16 := by
+  rw [progress]
+  change (0 + xs.length) % 4294967296 = _ ∧ ((0 + xs.length) % 4294967296) % 16 = _
+  rw [Nat.zero_add, Nat.mod_mod_of_dvd _ (by decide : 16 ∣ 4294967296)]
+  exact ⟨rfl, rfl⟩
 
 end Sampler
