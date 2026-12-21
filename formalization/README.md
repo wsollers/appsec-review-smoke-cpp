@@ -3,7 +3,10 @@
 Start with the [per-file coverage report](coverage.md) and the
 [component contracts](components.md). The extension covers album and
 capture composition, camera patches, response and query presentation,
-four-byte numbers, sequential cache state and process exit status. The
+four-byte numbers, sequential cache state and process exit status.
+The [function-level map](coverage.md#function-level-boundaries) distinguishes
+whole value models from projections, including metric formatting, ring samples,
+gameplay ticks, query encoding and multi-step caller behavior. The
 original coordinate study below supplies the GPS contract used by albums.
 The [workflow](../.github/workflows/formalization.yml) builds all modules
 in a single Lake invocation; [Components](LEAN/Components.lean) imports the
