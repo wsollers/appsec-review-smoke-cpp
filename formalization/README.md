@@ -50,3 +50,24 @@ negative control and prints proof dependencies. For drift, re-examine the
 mapping before updating any excerpt digest. Unchanged excerpts cannot
 rule out changes elsewhere. Inspect the exact commit's logs; a green run
 alone establishes neither the source mapping nor native C++ correctness.
+
+## First assessment (2026-12-21 UTC)
+
+At `27f30f9ecebc4e648e16453f85ffa2b839324e3b`, **P1-P3 established for
+the model; none contradicted or inconclusive within the stated assumptions**.
+The universal proofs cover 181 × 361 whole-degree pairs plus absence
+(65,342 abstract inputs, not 65,342 executed tests). The synthetic
+`(1, 2)` versus `[2, 1]` control was rejected as required. The printed
+dependencies used only `propext`, `Classical.choice` and `Quot.sound`
+or subsets thereof. No native equivalence verdict follows: the conversion
+callback, JSON interpretation and caller composition remain assumptions.
+
+Elapsed time from assignment to the first successful check was about
+7 minutes 36 seconds (05:26:54-05:34:30), including one source-only
+translation handoff. The [first run](https://github.com/wsollers/appsec-review-smoke-cpp/actions/runs/50736051620)
+at `28986bc` stopped before proof checking because the Lake manifest was
+missing (27 s). After the dependency-free manifest and checkout action
+update, the [second run](https://github.com/wsollers/appsec-review-smoke-cpp/actions/runs/50736220113)
+built all three modules, replayed the library and checked the control
+with Lean 4.37.1 (21 s). No requirement or proof was changed between runs.
+This measures one small projection, not a whole-program cost estimate.
