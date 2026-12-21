@@ -68,6 +68,7 @@ theorem encodedWidth (xs : List Octet) :
   | nil => rfl
   | cons x xs ih =>
     simp only [String.length_ofList] at ih ⊢
+    rw [List.flatMap_cons, List.length_append, ih]
     cases h : plain x.val <;> simp [encodeByte, h] <;> omega
 
 -- The three GET adapters that call with_query, after operation selection.
@@ -160,7 +161,8 @@ def endpoint : Address → String
 
 theorem bracketWidth (ip : String) (p : Fin 65536) :
     (endpoint (.ipv6 ip p)).length = (endpoint (.ipv4 ip p)).length + 2 := by
-  simp [endpoint, String.length_append]
+  simp only [endpoint, String.length_append, show "[".length = 1 by decide,
+    show "]:".length = 2 by decide, show ":".length = 1 by decide]
   omega
 
 -- Lines 98-103. Nonnegative epoch durations represented in nanoseconds.

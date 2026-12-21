@@ -152,7 +152,7 @@ theorem selectedSocket (argument : Option Int) (serve : Int → Int) :
 
 -- src/worker.cpp:37-40. Only the post-read return value, not OS collection.
 def sampleResult (rc : Int) (count : Nat) : Int :=
-  if rc = 0 then Int.ofNat count else -1
+  if rc = 0 then (count : Int) else -1
 
 theorem returnedCount (rc : Int) (count : Nat) :
     (sampleResult rc count = count ↔ rc = 0) ∧

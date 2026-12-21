@@ -142,7 +142,9 @@ def run (s : State) : List (List UInt8) → State
 theorem progress (s : State) (xs : List (List UInt8)) :
     (run s xs).counter = advance s.counter xs.length := by
   induction xs generalizing s with
-  | nil => apply Fin.ext; simp [run, advance]
+  | nil =>
+    apply Fin.ext
+    simp [run, advance, Nat.mod_eq_of_lt s.counter.isLt]
   | cons x xs ih =>
     rw [run, ih]
     apply Fin.ext

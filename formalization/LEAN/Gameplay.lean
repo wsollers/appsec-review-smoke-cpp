@@ -118,6 +118,6 @@ theorem tickReport (before after : List (Player α)) (p : Player α) (t : Tick �
     let next := step p t
     (snapshot [] (before ++ next :: after))[before.length]? =
       some (next.pos, next.vel, p.score + asInt 0 t.delta) := by
-  simp [snapshotOrder, List.getElem?_append_right, fields, step]
+  simp [snapshotOrder, fields, step]
 
 end Gameplay
