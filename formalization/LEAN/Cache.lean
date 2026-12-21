@@ -42,7 +42,7 @@ theorem counted (p : String) (xs : Entries) :
   | nil => exact ⟨rfl, rfl⟩
   | cons e xs ih =>
     cases h : e.1.startsWith p <;>
-      simp [evict, h, List.filter_cons, ih.1] <;> omega
+      simp [evict, h, ih.1] <;> omega
 
 theorem afterEvict (p q : String) (xs : Entries) :
     lookup q (evict p xs).1 = if q.startsWith p then [] else lookup q xs := by
@@ -63,7 +63,7 @@ theorem repeated (p : String) (xs : Entries) :
 
 theorem storeThenEvict (p k : String) (v : Bytes) (xs : Entries) :
     lookup k (evict p (put k v xs)).1 = if k.startsWith p then [] else v := by
-  rw [afterEvict, afterPut, if_pos rfl]
+  simp [afterEvict, afterPut]
 
 end Cache
 

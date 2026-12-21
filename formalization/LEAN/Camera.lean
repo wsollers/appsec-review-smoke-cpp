@@ -25,13 +25,9 @@ def overlay (p q : Patch α) : Patch α :=
   ⟨q.fov.or p.fov, q.position.or p.position, q.rotation.or p.rotation,
     if q.preset = "" then p.preset else q.preset⟩
 
-private theorem lastValue (x : α) (p q : Option α) :
-    q.getD (p.getD x) = (q.or p).getD x := by
-  cases q <;> rfl
-
 theorem consecutive (v : View α) (p q : Patch α) :
     update (update v p) q = update v (overlay p q) := by
-  by_cases h : q.preset = "" <;> simp [update, overlay, lastValue, h]
+  by_cases h : q.preset = "" <;> simp [update, overlay, h]
 
 theorem unchanged (v : View α) :
     update v ⟨none, none, none, ""⟩ = v := by
@@ -40,8 +36,7 @@ theorem unchanged (v : View α) :
 theorem stable (v : View α) (p : Patch α) :
     update (update v p) p = update v p := by
   rw [consecutive]
-  have same {β : Type} (a : Option β) : a.or a = a := by cases a <;> rfl
-  simp [overlay, same]
+  simp [overlay]
 
 -- Lines 537-544 and 559-564 construct separate JSON objects.
 def syncFields (v : View α) := (v.fov, v.position, v.rotation, v.preset)
