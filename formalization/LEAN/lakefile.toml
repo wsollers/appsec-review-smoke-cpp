@@ -1,0 +1,7 @@
+name = "photo"
+defaultTargets = ["Photo"]
+leanOptions = { warningAsError = true }
+
+[[lean_lib]]
+name = "Photo"
+roots = ["Spec", "Projection", "Photo"]

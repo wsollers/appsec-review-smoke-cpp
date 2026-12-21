@@ -1,0 +1,40 @@
+name: Photo field formalization
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LEAN_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the modeled source and contract excerpts
+        shell: bash
+        run: |
+          sed -n '27,30p;32p;55p' app/src/media.cpp |
+            sha256sum --check <(echo '8969d0c01e45541249306827f7d7662adef24b8ab750c008fbf049708ee794f3  -')
+          sed -n '670,679p;752,758p' openapi.yaml |
+            sha256sum --check <(echo 'b69ad217c73a6c5c05ecc61cafe6fac1e5e7a3abcff40d7c045f40a00dfd3efd  -')
+      - name: Build and replay the Lean library
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
+        with:
+          lake-package-directory: formalization/LEAN
+          auto-config: "false"
+          build: "true"
+          leanchecker: "true"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Check the negative control and show proof dependencies
+        working-directory: formalization/LEAN
+        run: lake env lean -DwarningAsError=true ../counterexamples/AxisSwap.lean
