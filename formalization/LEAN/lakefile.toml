@@ -4,4 +4,4 @@ leanOptions = { warningAsError = true }
 
 [[lean_lib]]
 name = "Photo"
-roots = ["Spec", "Projection", "Photo"]
+roots = ["Spec", "Projection", "Photo", "Albums", "Camera", "Services", "Words", "Cache", "Components"]

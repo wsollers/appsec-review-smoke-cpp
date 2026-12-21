@@ -1,4 +1,15 @@
-# Photo coordinate presentation in Lean
+# First-party C++ functional models in Lean
+
+Start with the [per-file coverage report](coverage.md) and the
+[component contracts](components.md). The extension covers album and
+capture composition, camera patches, response and query presentation,
+four-byte numbers, sequential cache state and process exit status. The
+original coordinate study below supplies the GPS contract used by albums.
+The [workflow](../.github/workflows/formalization.yml) builds all modules
+in a single Lake invocation; [Components](LEAN/Components.lean) imports the
+new modules and prints their proof dependencies.
+
+## Original pilot: photo coordinate presentation
 
 This pilot asks one question: assuming successful conversion of a supplied
 pair of whole degrees, does the modeled photo field preserve both values in

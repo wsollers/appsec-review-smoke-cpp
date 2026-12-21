@@ -1,4 +1,4 @@
-name: Photo field formalization
+name: C++ functional formalization
 
 on:
   push:
@@ -20,12 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the modeled source and contract excerpts
-        shell: bash
-        run: |
-          sed -n '27,30p;32p;55p' app/src/media.cpp |
-            sha256sum --check <(echo '8969d0c01e45541249306827f7d7662adef24b8ab750c008fbf049708ee794f3  -')
-          sed -n '670,679p;752,758p' openapi.yaml |
-            sha256sum --check <(echo 'b69ad217c73a6c5c05ecc61cafe6fac1e5e7a3abcff40d7c045f40a00dfd3efd  -')
+        run: bash formalization/check-sources.sh
       - name: Build and replay the Lean library
         uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
         with:
