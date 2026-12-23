@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 struct RouteEnvelope {
@@ -19,3 +20,5 @@ int inflate_frame_block(const unsigned char *src, size_t src_len, unsigned long 
 bool evaluate_json_filter(const char *json_text, const char *candidate);
 unsigned char *decode_tile_block(const unsigned char *data, size_t data_len);
 size_t decode_percent_escapes(const char *src, char *dst, size_t dst_cap);
+bool unpack_scanline(const unsigned char *data, size_t len, std::string *out);
+bool pack_tile_row(const char *row, std::string *out);

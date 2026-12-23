@@ -19,6 +19,7 @@
 #include "codec.h"
 #include "protocol.h"
 #include "store.h"
+#include "studio.h"
 #include "util.h"
 #include "worker.h"
 
@@ -278,6 +279,8 @@ int handle_request(char *line, size_t len, int sock, Session *session) {
         status = 200;
       }
     }
+  } else if (arg != nullptr) {
+    status = handle_studio_request(verb, arg, sock);
   }
   if (status >= 200 && status < 300) {
     ++g_requests;

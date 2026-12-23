@@ -65,6 +65,16 @@ if(UNIX)
 
   add_executable(smoke_synthetic src/synthetic.cpp)
 
+  set(studio_sources
+    src/studio.cpp
+    src/script.cpp
+    src/overlay.cpp
+    src/timeline.cpp
+    src/meter.cpp
+    src/staging.cpp
+    src/leases.cpp
+  )
+
   add_executable(smoke_server
     src/main.cpp
     src/request.cpp
@@ -76,8 +86,19 @@ if(UNIX)
     src/archive.cpp
     src/auth.cpp
     src/worker.cpp
+    ${studio_sources}
   )
   target_link_libraries(smoke_server PRIVATE smoke_zlib smoke_bz2 smoke_lz4 smoke_cjson Threads::Threads)
+
+  add_executable(studio-policy
+    src/studio_test.cpp
+    src/util.c
+    src/protocol.cpp
+    src/codec.cpp
+    ${studio_sources}
+  )
+  target_link_libraries(studio-policy PRIVATE smoke_zlib smoke_cjson)
+  add_test(NAME studio-policy COMMAND studio-policy)
 endif()
 
 add_library(intake STATIC

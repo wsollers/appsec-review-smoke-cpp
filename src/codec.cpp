@@ -183,3 +183,74 @@ size_t decode_percent_escapes(const char *src, char *dst, size_t dst_cap) {
   dst[out] = '\0';
   return out;
 }
+
+namespace {
+
+constexpr size_t kMaxTileRow = 254;
+constexpr size_t kPackedRowBytes = 256;
+constexpr size_t kMaxPacketRun = 128;
+
+size_t run_length(const unsigned char *row, size_t len, size_t at) {
+  size_t run = 1;
+  while (at + run < len && run < kMaxPacketRun && row[at + run] == row[at]) {
+    ++run;
+  }
+  return run;
+}
+
+size_t pack_scanline(const unsigned char *row, size_t len, unsigned char *out) {
+  size_t used = 0;
+  size_t at = 0;
+  while (at < len) {
+    size_t run = run_length(row, len, at);
+    if (run >= 3) {
+      out[used++] = (unsigned char)(257 - run);
+      out[used++] = row[at];
+      at += run;
+      continue;
+    }
+    size_t header = used++;
+    size_t count = 0;
+    while (at < len && count < kMaxPacketRun && run_length(row, len, at) < 3) {
+      out[used++] = row[at++];
+      ++count;
+    }
+    out[header] = (unsigned char)(count - 1);
+  }
+  return used;
+}
+
+}  // namespace
+
+bool unpack_scanline(const unsigned char *data, size_t len, std::string *out) {
+  size_t at = 0;
+  while (at < len) {
+    unsigned head = data[at++];
+    if (head < 128) {
+      size_t count = head + 1;
+      if (count > len - at) {
+        return false;
+      }
+      out->append((const char *)data + at, count);
+      at += count;
+    } else if (head > 128) {
+      if (at == len) {
+        return false;
+      }
+      out->append(257 - head, (char)data[at++]);
+    }
+  }
+  return true;
+}
+
+bool pack_tile_row(const char *row, std::string *out) {
+  unsigned char packed[kPackedRowBytes];
+  size_t len = strlen(row);
+  if (len == 0 || len > kMaxTileRow) {
+    return false;
+  }
+  size_t used = pack_scanline((const unsigned char *)row, len, packed);
+  uLong crc = crc32(crc32(0L, Z_NULL, 0), packed, (uInt)used);
+  *out = "in=" + std::to_string(len) + " out=" + std::to_string(used) + " crc=" + std::to_string(crc);
+  return true;
+}

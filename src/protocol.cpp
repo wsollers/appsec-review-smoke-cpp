@@ -6,6 +6,8 @@
 #include <cstring>
 #include <zlib.h>
 
+#include "script.h"
+
 StreamAssembler::StreamAssembler()
     : buf_(nullptr), cap_(0), len_(0), checksum_slot_(nullptr) {}
 
@@ -102,4 +104,99 @@ size_t format_wire_headers(const char *raw_list, char *out, size_t out_cap) {
     p = sep + 1;
   }
   return off;
+}
+
+namespace {
+
+constexpr int kMaxNotices = 16;
+constexpr size_t kNoticeBytes = 256;
+
+class NoticeQueue {
+ public:
+  NoticeQueue() : bytes_(new char[kNoticeBytes]) {}
+  ~NoticeQueue() { delete[] bytes_; }
+
+  NoticeQueue(const NoticeQueue &) = delete;
+  NoticeQueue &operator=(const NoticeQueue &) = delete;
+
+  bool add(std::string_view text);
+  bool cancel(long index);
+  bool take(std::string *out);
+  int count() const { return count_; }
+  size_t pending_bytes() const { return pending_; }
+
+ private:
+  struct Slot {
+    size_t offset;
+    size_t len;
+  };
+
+  char *bytes_;
+  Slot slots_[kMaxNotices] = {};
+  int count_ = 0;
+  size_t pending_ = 0;
+};
+
+bool NoticeQueue::add(std::string_view text) {
+  if (text.empty() || count_ == kMaxNotices || text.size() > kNoticeBytes - pending_) {
+    return false;
+  }
+  size_t offset = count_ == 0 ? 0 : slots_[count_ - 1].offset + slots_[count_ - 1].len;
+  memcpy(bytes_ + offset, text.data(), text.size());
+  slots_[count_++] = {offset, text.size()};
+  pending_ += text.size();
+  return true;
+}
+
+bool NoticeQueue::cancel(long index) {
+  if (index < 0 || index >= count_) {
+    return false;
+  }
+  pending_ -= slots_[index].len;
+  --count_;
+  for (long i = index; i < count_; ++i) {
+    slots_[i] = slots_[i + 1];
+  }
+  return true;
+}
+
+bool NoticeQueue::take(std::string *out) {
+  if (count_ == 0) {
+    return false;
+  }
+  out->push_back('\n');
+  out->append(bytes_ + slots_[0].offset, slots_[0].len);
+  cancel(0);
+  if (count_ > 0) {
+    size_t base = slots_[0].offset;
+    size_t end = slots_[count_ - 1].offset + slots_[count_ - 1].len;
+    memmove(bytes_, bytes_ + base, end - base);
+    for (int i = 0; i < count_; ++i) {
+      slots_[i].offset -= base;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
+bool run_notice_script(const char *script, std::string *out) {
+  NoticeQueue queue;
+  std::string sent;
+  int refused = 0;
+  ScriptOp op;
+  while (next_script_op(&script, &op)) {
+    bool ok = false;
+    if (op.name == "add") {
+      ok = queue.add(op.arg);
+    } else if (op.name == "drop") {
+      ok = queue.cancel(op.value);
+    } else if (op.name == "next") {
+      ok = queue.take(&sent);
+    }
+    refused += ok ? 0 : 1;
+  }
+  *out = "queued=" + std::to_string(queue.count()) + " bytes=" + std::to_string(queue.pending_bytes()) +
+         " refused=" + std::to_string(refused) + sent;
+  return true;
 }

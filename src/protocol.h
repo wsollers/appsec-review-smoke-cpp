@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 class StreamAssembler {
  public:
@@ -29,3 +30,5 @@ int strip_frame_padding(const unsigned char *frame, size_t frame_len,
                         unsigned char *out, size_t out_cap);
 
 size_t format_wire_headers(const char *raw_list, char *out, size_t out_cap);
+
+bool run_notice_script(const char *script, std::string *out);
