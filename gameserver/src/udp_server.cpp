@@ -33,7 +33,7 @@ using ssize_t = std::ptrdiff_t;
 #include <utility>
 #include <vector>
 
-#include "udp_protocol.hpp"
+#include "session_tools.hpp"
 
 namespace {
 
@@ -385,10 +385,10 @@ public:
                 return pack_datagram(kOpTicketJoinReply, sequence,
                                      on_ticket_join(req, sequence, peer_endpoint, "ticket_join"));
             default:
-                return pack_datagram(static_cast<uint8_t>(opcode | 0x80u), sequence, {
-                    {"ok", false},
-                    {"error", "unsupported_opcode"},
-                });
+                return pack_datagram(
+                    static_cast<uint8_t>(opcode | 0x80u),
+                    sequence,
+                    tools_.handle(opcode, req, cvars_));
         }
     }
 
@@ -654,6 +654,7 @@ private:
     std::string storage_port_;
     std::map<std::string, SessionState> sessions_;
     std::map<std::string, std::string> cvars_;
+    SessionTools tools_;
 };
 
 int run_ping(const char* host, const char* port) {

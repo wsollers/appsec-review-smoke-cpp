@@ -150,3 +150,8 @@ target_include_directories(udp-protocol PRIVATE gameserver/src third_party/studi
 target_link_libraries(udp-protocol PRIVATE smoke_cjson)
 add_test(NAME udp-protocol COMMAND udp-protocol)
 
+add_executable(session-tools gameserver/src/session_tools_test.cpp)
+target_include_directories(session-tools PRIVATE gameserver/src third_party/studio_compat)
+target_link_libraries(session-tools PRIVATE smoke_cjson)
+add_test(NAME session-tools COMMAND session-tools)
+
