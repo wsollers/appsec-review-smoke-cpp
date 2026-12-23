@@ -107,6 +107,10 @@ add_library(intake STATIC
   app/src/economy.cpp
   app/src/save_crash.cpp
   app/src/matchmaking.cpp
+  app/src/camera_path.cpp
+  app/src/crash_trace.cpp
+  app/src/telemetry_digest.cpp
+  app/src/save_index.cpp
 )
 target_include_directories(intake PUBLIC app/src third_party/studio_compat)
 target_link_libraries(intake PUBLIC smoke_zlib smoke_cjson)
@@ -114,6 +118,7 @@ target_link_libraries(intake PUBLIC smoke_zlib smoke_cjson)
 add_executable(camera-api
   app/src/api.cpp
   app/src/game_services.cpp
+  app/src/studio_routes.cpp
 )
 target_compile_definitions(camera-api PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
 target_link_libraries(camera-api PRIVATE intake Threads::Threads)
@@ -144,6 +149,10 @@ add_test(NAME save-crash-policy COMMAND save-crash-policy)
 add_executable(matchmaking-policy app/src/matchmaking_test.cpp)
 target_link_libraries(matchmaking-policy PRIVATE intake)
 add_test(NAME matchmaking-policy COMMAND matchmaking-policy)
+
+add_executable(camera-tools app/src/camera_tools_test.cpp)
+target_link_libraries(camera-tools PRIVATE intake)
+add_test(NAME camera-tools COMMAND camera-tools)
 
 add_executable(udp-protocol gameserver/src/udp_protocol_test.cpp)
 target_include_directories(udp-protocol PRIVATE gameserver/src third_party/studio_compat)

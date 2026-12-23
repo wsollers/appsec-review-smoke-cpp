@@ -105,5 +105,6 @@ int main() {
     camera::register_economy_routes(server, subject);
     camera::register_save_crash_routes(server, subject);
     camera::register_matchmaking_routes(server, subject);
+    camera::register_studio_routes(server, subject);
     return server.listen("0.0.0.0", 8443) ? 0 : 1;
 }
